@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.0.4
+
+- New theme `paper_yellow` (`CTRLH_THEME=paper_yellow`): the `paper_orange` paper background, yellow `#FFE000` accent, and yellow cards (style `solid`) with bold black text, thick ink border and a hard black shadow. Theme keys `card_style` and `hard`. Real bold fonts are used when present: `assets/fonts/Cairo-ExtraBold.ttf` and `FiraCode-Bold.ttf` (or `CTRLH_FONT_AR_BOLD` / `CTRLH_FONT_LATIN_BOLD`); otherwise the normal fonts. `chain` and `deviceflow` have a paper_yellow look (ink border, hard shadow, ink icons; red only for errors, green only for success).
+- Card styles under `paper_yellow` are all yellow (`solid`-like fill); the 22 styles keep their own shapes (set `CTRLH_CARD_STYLES=all` to use them all).
+- 10 new card styles (22 in all): `sticker_tilted`, `ticket_notch`, `folder_tab`, `stack_sheets`, `corner_badge`, `status_stripe`, `browser_window`, `speech_bubble`, `marker_line`, `folded_note` (docs/CATALOG.md A13-A22).
+- 13 new blocks: `keycaps`, `checklist`, `scorecard`, `tree`, `sequence`, `flipcard`, `cheatsheet`, `progress`, `glossary`, plus re-skins `proscons` (compare), `tweet` (quote), `roadmap` (timeline), `faq` (poll) (docs/CATALOG.md R01-R13, `engine/blocks_shapes.py`). Sounds are automatic (`audio_events.py`).
+- Under `paper_yellow` the existing blocks follow the same look: every scene colour except red / green becomes the yellow accent with an ink border (`counter`, `compare`, `ring`, `gain`, `timeline`, `shock`, `strike`, `note`, `hub`, `pipeline`, `split`, `titlevs`, `flowmini`, `chain`, `deviceflow`).
+- `examples/neo_scenes.py` (demo), `examples/docs_gallery_features.py` (one entry per new block), `docs_cards.py` now sheets all 22 styles.
+
 ## 3.0.3
 
 - **Terminal panels are black in every theme (config key `terminal`, default `"dark"`):** `code`, `diff`, `versus` code panels, `http`, `zoom`, `ba`, `predict`, `codeann` and `steplist` now keep a black panel with light text on `paper_orange` and `soft_cream` too. `"terminal": "light"` (or `CTRLH_TERMINAL=light`) brings back light panels, now readable: darker syntax colours, darker red/green in `diff`, a light panel behind the `versus` code, darker amber/cyan in `http`. Colours given in a scene file as the darker shades (for example `DRED`/`DGRN` = (190,30,40)/(18,120,58)) are turned into the light red/green on a dark terminal. Dark themes are unchanged. Videos already published are not touched; rebuild one to get the new look.

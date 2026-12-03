@@ -29,8 +29,11 @@ PT = (245, 245, 245)   # text on the dark panels (stays light in every theme)
 if _T.get("light"): PAPER = (18, 18, 16)   # light theme: PAPER is the TEXT / border colour, so it becomes ink
 CARDC = _hex("CTRLH_CARD_COLOR", _T["card"]); BASEC = _hex("CTRLH_BG_COLOR", _T["base"])   # card background colour, e.g. CTRLH_CARD_COLOR=#1B2A41
 CARD_NUM = tuple(int(c * 0.85) for c in CARDC); CARD_GLASS = tuple(min(255, c + 10) for c in CARDC)   # derived: `numbers` / `glass` card fills
-_ALL_STYLES = ["classic", "proposed", "glass", "numbers", "outline", "solid", "neon", "paper", "soft", "terminal", "steps", "iconbox"]
-_DEFAULT_STYLE = "classic"   # what someone who just installed the kit gets
+_ALL_STYLES = ["classic", "proposed", "glass", "numbers", "outline", "solid", "neon", "paper", "soft", "terminal", "steps", "iconbox",
+               "sticker", "ticket", "tab", "stack", "corner", "stripe", "browser", "bubble", "marker", "folded"]   # the last ten: neo-brutalist shapes (3.1)
+_NEW_CARDS = ("sticker", "ticket", "tab", "stack", "corner", "stripe", "browser", "bubble", "marker", "folded")
+_DEFAULT_STYLE = _T.get("card_style", "classic")   # what someone who just installed the kit gets (a theme may set its own, e.g. paper_yellow)
+HARD = bool(_T.get("hard"))   # hard-shadow look (paper_yellow): square-ish yellow cards, thick ink border, solid black offset shadow, bold ink text
 _cs = os.environ.get("CTRLH_CARD_STYLES", "").replace(" ", "").lower()   # e.g. glass | classic,numbers | all
 import card_names as _cn
 CARD_STYLES = _ALL_STYLES if _cs == "all" else ([c for c in (_cn.canon(x) for x in _cs.split(",")) if c in _ALL_STYLES] or [_DEFAULT_STYLE])
@@ -54,6 +57,8 @@ def _asset_img(name, mode, size):
 
 ARB = os.environ.get("CTRLH_FONT_AR", SD + "fonts/Cairo-SemiBold.ttf")   # Arabic font
 MONO = os.environ.get("CTRLH_FONT_LATIN", SD + "fonts/FiraCode-SemiBold.ttf")   # English / code font
+def _bold(env, name, base): p = os.environ.get(env) or SD + "fonts/" + name; return p if os.path.exists(p) else base   # real bold fonts for the hard-shadow theme: drop Cairo-ExtraBold.ttf / FiraCode-Bold.ttf into assets/fonts (or set CTRLH_FONT_AR_BOLD / CTRLH_FONT_LATIN_BOLD); without them the normal font is used
+ARB_B = _bold("CTRLH_FONT_AR_BOLD", "Cairo-ExtraBold.ttf", ARB); MONO_B = _bold("CTRLH_FONT_LATIN_BOLD", "FiraCode-Bold.ttf", MONO)
 _FC = {}
 
 
@@ -81,10 +86,10 @@ def hard(d, box, fill, shadow, border=PAPER, a=1.0, r=22, off=9, bw=4, dy=0):
     d.rounded_rectangle((x0, y0, x1, y1), r, fill=A(fill, a), outline=A(border, a), width=bw)
 
 
-def txt(d, xy, text, size, fill, anchor="mm", mono=None):
+def txt(d, xy, text, size, fill, anchor="mm", mono=None, bold=False):
     if mono is None: mono = text.isascii()
-    if mono: d.text(xy, text, font=F(MONO, size), fill=fill, anchor=anchor)
-    else: d.text(xy, text, font=F(ARB, size), fill=fill, anchor=anchor, direction="rtl", language="ar")
+    if mono: d.text(xy, text, font=F(MONO_B if bold else MONO, size), fill=fill, anchor=anchor)
+    else: d.text(xy, text, font=F(ARB_B if bold else ARB, size), fill=fill, anchor=anchor, direction="rtl", language="ar")
 
 
 def wrap(text, font, maxw, rtl=True):
@@ -328,7 +333,60 @@ def toks_draw(d, cx, cy, text, size, key, al=1.0, wlist=None, t=0.0, base=None, 
         x -= wd + sp
 
 
-def draw_card(d, box, b, t, k):
+
+def _card_shape(d, st, x0, y0, x1, y1, al, ok, idx, b, lines_h):
+    """the ten neo-brutalist card shapes: draws the shape, returns (text dx, text dy, text colour). Ink border + hard shadow on light themes, light border on dark ones."""
+    lt = bool(_T.get("light")); ed = INK if lt else PAPER; sh = INK if lt else lerp(BASEC, OR, .55); fill = CARDC; tc = INK if lt else PAPER
+    GOK, BAD = (32, 180, 90), (242, 53, 27); narrow = (x1 - x0) < 600; w, h = x1 - x0, y1 - y0
+    def poly(pts, f, o=None, bw=5):
+        d.polygon(pts, fill=A(f, al))
+        if o: d.line(list(pts) + [pts[0]], fill=A(o, al), width=bw, joint="curve")
+    if st == "sticker":
+        tl = 8 if idx % 2 else -8
+        pts = [(x0, y0 + max(0, -tl)), (x1, y0 + max(0, tl)), (x1, y1 - max(0, -tl)), (x0, y1 - max(0, tl))]
+        poly([(px + 10, py + 10) for px, py in pts], sh); poly(pts, OR, ed); return 0, 0, INK
+    if st == "ticket":
+        hard(d, (x0, y0, x1 - 6, y1 - 6), fill, sh, border=ed, a=al, r=10, off=10, bw=5)
+        my = (y0 + y1 - 6) / 2
+        for nx in (x0, x1 - 6): d.ellipse((nx - 17, my - 17, nx + 17, my + 17), fill=A(BASEC, al), outline=A(ed, al), width=5)
+        if not narrow:
+            sx = x0 + 120
+            for yy in range(int(y0 + 14), int(y1 - 20), 22): d.line([(sx, yy), (sx, yy + 11)], fill=A(ed, al), width=4)
+            d.text(((x0 + sx) / 2, my), "%02d" % idx, font=F(MONO, 46), fill=A(tc, al), anchor="mm"); return 60, 0, tc
+        return 0, 0, tc
+    if st == "tab":
+        lab = str(b.get("tag") or "%02d" % idx); th = min(48, h * .4); f = F(MONO, int(th * .54)); tw = f.getlength(lab) + 40
+        hard(d, (x0, y0 + th - 8, x1 - 10, y1 - 10), fill, sh, border=ed, a=al, r=10, off=10, bw=5)
+        d.rounded_rectangle((x0 + 28 + 6, y0 + 6, x0 + 28 + tw + 6, y0 + th + 6), 8, fill=A(sh, al))
+        d.rounded_rectangle((x0 + 28, y0, x0 + 28 + tw, y0 + th), 8, fill=A(OR, al), outline=A(ed, al), width=5); d.text((x0 + 28 + tw / 2, y0 + th / 2 + 1), lab, font=f, fill=A(INK, al), anchor="mm"); return -5, (th - 8) / 2 - 5, tc
+    if st == "stack":
+        for o in (20, 10): d.rounded_rectangle((x0 + o, y0 + o, x1 - 20 + o, y1 - 20 + o), 10, fill=A(fill, al), outline=A(ed, al), width=5)
+        d.rounded_rectangle((x0, y0, x1 - 20, y1 - 20), 10, fill=A(OR if b.get("hot") else fill, al), outline=A(ed, al), width=5); return -10, -10, (INK if b.get("hot") else tc)
+    if st == "corner":
+        hard(d, (x0 + 10, y0 + 10, x1 - 10, y1 - 10), fill, sh, border=ed, a=al, r=10, off=10, bw=5)
+        d.rounded_rectangle((x0 - 4, y0 - 4, x0 + 60, y0 + 60), 8, fill=A(INK if lt else PAPER, al)); d.text((x0 + 28, y0 + 28), str(idx), font=F(MONO, 38), fill=A(OR if lt else INK, al), anchor="mm"); return 28, 0, tc
+    if st == "stripe":
+        hard(d, (x0, y0, x1 - 8, y1 - 8), fill, sh, border=ed, a=al, r=10, off=10, bw=5)
+        c = BAD if ok is False else (GOK if ok else (INK if lt else OR)); d.rectangle((x0 + 3, y0 + 3, x0 + 25, y1 - 11), fill=A(c, al)); return 14, 0, tc
+    if st == "browser":
+        hard(d, (x0, y0, x1 - 8, y1 - 8), fill, sh, border=ed, a=al, r=10, off=10, bw=5)
+        bh = min(46, h * .34); d.rectangle((x0 + 3, y0 + 3, x1 - 11, y0 + bh), fill=A(INK if lt else PAPER, al)); rr = bh * .2
+        for j, c in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]): d.ellipse((x0 + 20 + j * bh * .68 - rr, y0 + bh / 2 - rr, x0 + 20 + j * bh * .68 + rr, y0 + bh / 2 + rr), fill=A(c, al))
+        return 0, bh / 2 - 4, tc
+    if st == "bubble":
+        hard(d, (x0, y0, x1 - 8, y1 - 30), fill, sh, border=ed, a=al, r=14, off=8, bw=5)
+        tp = [(x0 + 50, y1 - 32), (x0 + 110, y1 - 32), (x0 + 40, y1 - 2)]; d.polygon(tp, fill=A(fill, al)); d.line([tp[0], tp[2], tp[1]], fill=A(ed, al), width=5, joint="curve"); d.line([(x0 + 54, y1 - 33), (x0 + 106, y1 - 33)], fill=A(fill, al), width=7)
+        return -4, -14, tc
+    if st == "marker":
+        hh = lines_h + 34; cy = (y0 + y1) / 2
+        d.polygon([(x0 + 6, cy - hh / 2 + 5), (x1 - 4, cy - hh / 2 - 3), (x1 - 8, cy + hh / 2 + 3), (x0, cy + hh / 2 - 4)], fill=A(OR, al)); return 0, 0, INK
+    if st == "folded":
+        f_ = 54; pts = [(x0, y0), (x1 - 8 - f_, y0), (x1 - 8, y0 + f_), (x1 - 8, y1 - 8), (x0, y1 - 8)]
+        poly([(px + 10, py + 10) for px, py in pts], sh); poly(pts, fill, ed); poly([(x1 - 8 - f_, y0), (x1 - 8 - f_, y0 + f_), (x1 - 8, y0 + f_)], OR, ed, 4); return 0, 0, tc
+    return 0, 0, tc
+
+
+def _draw_card_i(d, box, b, t, k):
     al = E(t, b["t"])
     if al < 0.01: return
     x0, y0, x1, y1 = box; dy = (1 - al) * 28 + bob(t, k)
@@ -348,7 +406,7 @@ def draw_card(d, box, b, t, k):
         for j, ln in enumerate(lines):
             yy = cy + dyy + (j - (len(lines) - 1) / 2) * s * 1.3
             if b.get("words"): toks_draw(d, cxx, yy, ln, s, None, al, b.get("words"), t, base=color, hitc=(255, 255, 255) if color == INK else None, flashbg=(OR if st == "solid" else ((244, 243, 238) if st == "paper" else None)))
-            else: txt(d, (cxx, yy), ln, s, A(color, al))
+            else: txt(d, (cxx, yy), ln, s, A(color, al), bold=(HARD and st == "solid"))
     if st == "proposed":
         y0d, y1d = y0 + dy, y1 + dy
         d.rounded_rectangle((x0, y0d, x1, y1d), 22, fill=A(CARDC, al), outline=A(lerp((70, 73, 82), OR, hl), al), width=3)
@@ -388,7 +446,10 @@ def draw_card(d, box, b, t, k):
             d._image.alpha_composite(g.filter(ImageFilter.GaussianBlur(9)))
         fill = {"outline": A(lerp(BASEC, CARDC, 0.5), 0.55 * al), "solid": A(OR, al), "neon": A(lerp(BASEC, CARDC, 0.8), al), "paper": A((244, 243, 238), al)}[st]
         edge = {"outline": lerp((90, 94, 106), OR, max(hl, 0.55)), "solid": lerp(INK, OR, 0.0), "neon": col if ok is not None else OR, "paper": lerp((205, 203, 196), OR, hl)}[st]
-        d.rounded_rectangle((x0, y0d, x1, y1d), 26, fill=fill, outline=A(edge, al), width=4 if st in ("solid", "neon") else 3)
+        if HARD and st == "solid":   # paper_yellow: hard black shadow + thick ink border, small corners
+            d.rounded_rectangle((x0 + 10, y0d + 10, x1 + 10, y1d + 10), 10, fill=A(INK, al))
+            d.rounded_rectangle((x0, y0d, x1, y1d), 10, fill=fill, outline=A(INK, al), width=5)
+        else: d.rounded_rectangle((x0, y0d, x1, y1d), 26, fill=fill, outline=A(edge, al), width=4 if st in ("solid", "neon") else 3)
         tc = INK if st == "solid" else ((22, 24, 28) if st == "paper" else PAPER)
         if st == "solid" and ok is not None: d.rounded_rectangle((x0, y0d, x0 + 14, y1d), 7, fill=A(INK, al))
         elif st != "solid" and ok is not None: d.rounded_rectangle((x0, y0d, x0 + 12, y1d), 6, fill=A(col, al))
@@ -426,6 +487,9 @@ def draw_card(d, box, b, t, k):
             bw_ = 86 if not narrow else (x1 - x0)
             if narrow: d.rounded_rectangle((x0, y0d, x1, y0d + 62), 22, fill=A(c2, al)); glyph(cx, y0d + 31, 34); body(cx, dyy=30)
             else: d.rounded_rectangle((x0, y0d, x0 + bw_, y1d), 22, fill=A(c2, al)); glyph(x0 + bw_ / 2, cy, 44); body(cx + bw_ / 2)
+    elif st in _NEW_CARDS:
+        tdx, tdy, tcol = _card_shape(d, st, x0, y0 + dy, x1, y1 + dy, al, ok, b.get("idx", 0) + 1, b, len(lines) * s * 1.3)
+        body(cx + tdx, color=tcol, dyy=tdy)
     else:
         sh = col if ok is not None else OR
         hard(d, (x0, y0, x1, y1), CARDC, sh, border=lerp(PAPER, OR, hl), a=al, r=26, off=9, bw=4, dy=dy)
@@ -434,6 +498,14 @@ def draw_card(d, box, b, t, k):
         else:
             if ok is not None: badge(d, x0 + 54, cy, ok, al); off = 34
             body(cx + off)
+
+
+def draw_card(d, box, b, t, k):
+    global CARDC
+    old = CARDC
+    if HARD: CARDC = OR   # paper_yellow: every card style is yellow
+    try: _draw_card_i(d, box, b, t, k)
+    finally: CARDC = old
 
 
 def draw_chip(d, box, b, t, k):
@@ -516,15 +588,16 @@ def draw_timeline(d, box, b, t, k):
             d.line([(cx, py + r), (cx, py + r + (cy - py - 2 * r) * la)], fill=A(OR, 0.9), width=5)
         if al < 0.01: continue
         dy = (1 - al) * 24
-        hl = 1 - ss(prog(t, te, te + 1.4)); col = {"ok": GRN, "bad": RED}.get(st, OR)
+        hl = 1 - ss(prog(t, te, te + 1.4)); col = {"ok": (32, 180, 90) if HARD else GRN, "bad": (242, 53, 27) if HARD else RED}.get(st, INK if HARD else OR)
         pulse = 0.5 + 0.5 * math.sin(2 * math.pi * t / 1.6)
         if hl > 0.01: d.ellipse((cx - r - 12 - 8 * pulse, cy + dy - r - 12 - 8 * pulse, cx + r + 12 + 8 * pulse, cy + dy + r + 12 + 8 * pulse), outline=A(col, 0.55 * al * hl), width=3)
         d.ellipse((cx - r, cy + dy - r, cx + r, cy + dy + r), fill=A(CARDC, al), outline=A(col, al), width=5)
         sym = {"ok": "✓", "bad": "✕"}.get(st, str(j + 1))
         fontres.symbol(d, (cx, cy + dy), sym, int(r * 0.95), A(col, al), F)
+        if HARD: d.ellipse((cx - r, cy + dy - r, cx + r, cy + dy + r), outline=A(INK, al), width=5)
         ls = 40 if WIDE else 46
         txt(d, (cx - r - 28, cy + dy - (16 if sub else 0)), label, ls, A(PAPER, al), anchor="rm")
-        if sub: txt(d, (cx - r - 28, cy + dy + 24), sub, int(ls * 0.66), A(GRAYC, al), anchor="rm")
+        if sub: txt(d, (cx - r - 28, cy + dy + 24), sub, int(ls * 0.66), A(INK if HARD else GRAYC, al), anchor="rm")
 
 
 def draw_counter(d, box, b, t, k):
@@ -538,7 +611,10 @@ def draw_counter(d, box, b, t, k):
     size = b.get("size", 230 if WIDE else 300)
     hl = 1 - ss(prog(t, b["t1"], b["t1"] + 0.6))
     ny = y0 + size * 0.55 + dy
-    d.text((cx, ny), s_, font=F(MONO, size), fill=A(lerp(PAPER, OR, 0.7 + 0.3 * (1 - hl)), al), anchor="mm")
+    if HARD:   # paper_yellow: black number on a yellow highlight block
+        tw_ = d.textlength(s_, font=F(MONO, size)); hard(d, (cx - tw_ / 2 - 36, ny - size * .46, cx + tw_ / 2 + 36, ny + size * .46), OR, INK, border=INK, a=al, r=10, off=9, bw=4)
+        d.text((cx, ny), s_, font=F(MONO_B, size), fill=A(INK, al), anchor="mm")
+    else: d.text((cx, ny), s_, font=F(MONO, size), fill=A(lerp(PAPER, OR, 0.7 + 0.3 * (1 - hl)), al), anchor="mm")
     ly = y0 + size * 1.15 + dy
     d.line([(cx - size * 0.9, ly), (cx + size * 0.9, ly)], fill=A(OR, al), width=6)
     txt(d, (cx, ly + 38), b["label"], 50 if WIDE else 58, A(PAPER, al))
@@ -636,16 +712,17 @@ def draw_compare(d, box, b, t, k):
         if pa < 0.01: continue
         dy = (1 - pa) * 30; act = pi == 1
         col = OR if act else GRAYC
-        hard(d, (bx0, by0, bx1, by1), (20, 22, 27), col if act else (40, 42, 48), border=col, a=pa, r=28, off=9 if act else 5, bw=4 if act else 3, dy=dy)
-        txt(d, ((bx0 + bx1) / 2, by0 + 48 + dy), title, 46 if WIDE else 52, A(OR if act else PT, pa))
-        d.line([(bx0 + 40, by0 + 92 + dy), (bx1 - 40, by0 + 92 + dy)], fill=A(col, pa * 0.6), width=3)
+        if HARD: hard(d, (bx0, by0, bx1, by1), OR if act else CARDC, INK, border=INK, a=pa, r=10, off=10, bw=4, dy=dy)
+        else: hard(d, (bx0, by0, bx1, by1), (20, 22, 27), col if act else (40, 42, 48), border=col, a=pa, r=28, off=9 if act else 5, bw=4 if act else 3, dy=dy)
+        txt(d, ((bx0 + bx1) / 2, by0 + 48 + dy), title, 46 if WIDE else 52, A(INK if HARD else (OR if act else PT), pa), bold=HARD)
+        d.line([(bx0 + 40, by0 + 92 + dy), (bx1 - 40, by0 + 92 + dy)], fill=A(INK if HARD else col, pa * (1 if HARD else 0.6)), width=4 if HARD else 3)
         n = len(items); area = (by1 - by0 - 110)
         for j, (te, text) in enumerate(items):
             ia = E(t, te, 0.3)
             if ia < 0.01: continue
             yy = by0 + 110 + area * (j + 0.5) / max(n, 1) + (1 - ia) * 16 + dy
-            d.ellipse((bx1 - 64, yy - 9, bx1 - 46, yy + 9), fill=A(GRN if act else GRAYC, ia))
-            txt(d, (bx1 - 84, yy), text, 40 if WIDE else 46, A(PT, ia), anchor="rm")
+            d.ellipse((bx1 - 64, yy - 9, bx1 - 46, yy + 9), fill=A((32, 180, 90) if HARD and act else INK if HARD else GRN if act else GRAYC, ia))
+            txt(d, (bx1 - 84, yy), text, 40 if WIDE else 46, A(INK if HARD else PT, ia), anchor="rm", bold=HARD)
 
 
 def flow_geom(b, box):
@@ -691,12 +768,13 @@ def draw_ring(d, box, b, t, k):
     al = E(t, b["t0"], 0.3) * (1 - ss(prog(t, b["t1"], b["t1"] + 0.35)))
     if al < 0.01: return
     cx, cy = (W - 190, 175) if WIDE else (W - 130, 270); R = 64 if WIDE else 56
-    d.ellipse((cx - R, cy - R, cx + R, cy + R), fill=A((18, 20, 25), al), outline=A((60, 63, 72), al), width=6)
+    if HARD: d.ellipse((cx - R + 8, cy - R + 8, cx + R + 8, cy + R + 8), fill=A(INK, al))
+    d.ellipse((cx - R, cy - R, cx + R, cy + R), fill=A(OR if HARD else (18, 20, 25), al), outline=A(INK if HARD else (60, 63, 72), al), width=6)
     frac = cl((b["t1"] - t) / (b["t1"] - b["t0"]))
-    d.arc((cx - R, cy - R, cx + R, cy + R), -90, -90 + 360 * frac, fill=A(OR, al), width=9)
+    d.arc((cx - R, cy - R, cx + R, cy + R), -90, -90 + 360 * frac, fill=A(INK if HARD else OR, al), width=9)
     n = int(math.ceil(b["t1"] - t)); n = max(n, 0)
-    d.text((cx, cy), str(n), font=F(MONO, 58 if WIDE else 52), fill=A(PAPER, al), anchor="mm")
-    txt(d, (cx, cy + R + 34), b.get("label", ""), 34, A(OR, al))
+    d.text((cx, cy), str(n), font=F(MONO_B if HARD else MONO, 58 if WIDE else 52), fill=A(INK if HARD else PAPER, al), anchor="mm")
+    txt(d, (cx, cy + R + 34), b.get("label", ""), 34, A(INK if HARD else OR, al), bold=HARD)
 
 
 DRAW["compare"] = draw_compare; DRAW["flow"] = draw_flow; DRAW["ring"] = draw_ring
@@ -760,6 +838,19 @@ def draw_arch(d, box, b, t, k):
 
 def _hex_rgb(h):
     h = h.lstrip("#"); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+_hex_rgb_raw = _hex_rgb
+
+
+def _hard_c(c):
+    """paper_yellow keeps only ink, red (errors) and green (success): every other scene colour becomes the yellow (outlines of it are turned to ink by _HD)"""
+    r, g, b = c
+    if r > 190 and g < 110 and b < 110: return (242, 53, 27)
+    if g > r + 30 and g > b + 30: return (32, 180, 90)
+    return OR
+
+
+if HARD:
+    def _hex_rgb(h): return _hard_c(_hex_rgb_raw(h))
 
 
 DRAW["arch"] = draw_arch
@@ -770,12 +861,12 @@ def draw_shock(d, box, b, t, k):
     if al < 0.01: return
     x0, y0, x1, y1 = box; q = prog(t, b["t"] - 0.12, b["t"] + 0.4)
     pop = 0.86 + 0.14 * ss(q) + 0.06 * math.sin(math.pi * q) ; fade = al
-    hard(d, (x0, y0, x1, y1), CARDC, OR, border=PAPER, a=fade, r=40, off=14, bw=6, dy=(1 - al) * 24)
+    hard(d, (x0, y0, x1, y1), CARDC, INK if HARD else OR, border=INK if HARD else PAPER, a=fade, r=14 if HARD else 40, off=14, bw=6, dy=(1 - al) * 24)
     tot = sum(l[1] for l in b["lines"]) * (1.35 if WIDE else 1.15); yy = (y0 + y1) / 2 - tot / 2 + (1 - al) * 24
     for text, size, col in b["lines"]:
         sz = int(size * (1.0 if WIDE else 0.85) * pop); sz = min(sz, int(fit_size(text, size * (1.0 if WIDE else 0.85), (x1 - x0) - 100) * pop))
         yy += size * (1.35 if WIDE else 1.15) / 2
-        txt(d, ((x0 + x1) / 2, yy), text, sz, A(col, fade)); yy += size * (1.35 if WIDE else 1.15) / 2
+        txt(d, ((x0 + x1) / 2, yy), text, sz, A((_hard_c(col) if _hard_c(col) != OR else INK) if HARD else col, fade), bold=HARD); yy += size * (1.35 if WIDE else 1.15) / 2
 
 
 def draw_strike(d, box, b, t, k):
@@ -788,7 +879,7 @@ def draw_strike(d, box, b, t, k):
     wa = E(t, b["t"]); st = ss(prog(t, b["t_strike"], b["t_strike"] + 0.4))
     if wa > 0.01:
         bx0, by0, bx1, by1 = boxes[0]; dy = (1 - wa) * 26
-        hard(d, (bx0, by0, bx1, by1), CARDC, RED, border=RED, a=wa, r=28, off=9, bw=4, dy=dy)
+        hard(d, (bx0, by0, bx1, by1), lerp(CARDC, (242, 53, 27), .14) if HARD else CARDC, INK if HARD else RED, border=INK if HARD else RED, a=wa, r=10 if HARD else 28, off=9, bw=4, dy=dy)
         badge(d, bx0 + 56, (by0 + by1) / 2 + dy, False, wa, r=28)
         cx, cy = (bx0 + bx1) / 2 + 30, (by0 + by1) / 2 + dy
         txt(d, (cx, cy), b["wrong"], 48, A(lerp(PAPER, (120, 122, 130), st), wa))
@@ -799,7 +890,7 @@ def draw_strike(d, box, b, t, k):
     ra = E(t, b["t_right"])
     if ra > 0.01:
         bx0, by0, bx1, by1 = boxes[1]; dy = (1 - ra) * 26
-        hard(d, (bx0, by0, bx1, by1), CARDC, GRN, border=GRN, a=ra, r=28, off=9, bw=4, dy=dy)
+        hard(d, (bx0, by0, bx1, by1), lerp(CARDC, (32, 180, 90), .18) if HARD else CARDC, INK if HARD else GRN, border=INK if HARD else GRN, a=ra, r=10 if HARD else 28, off=9, bw=4, dy=dy)
         badge(d, bx0 + 56, (by0 + by1) / 2 + dy, True, ra, r=28)
         txt(d, ((bx0 + bx1) / 2 + 30, (by0 + by1) / 2 + dy), b["right"], 48, A(PAPER, ra))
 
@@ -985,10 +1076,10 @@ def draw_gain(d, box, b, t, k):
     q = ss(prog(t, b["t0"], b["t1"])); v = b["v0"] + (b["v1"] - b["v0"]) * q
     sz = 120 if WIDE else 130; f = F(MONO, sz); u = b.get("unit", "")
     xa = x0 + (x1 - x0) * (0.25 if WIDE else 0.27); xb = x0 + (x1 - x0) * (0.75 if WIDE else 0.73)
-    d.text((xa, cy), "%s%s" % (b["v0"], u), font=f, fill=A(RED, al * (1 - 0.5 * q)), anchor="mm")
-    d.text((xb, cy), ("%.1f" % v if isinstance(b["v1"], float) else "%d" % round(v)) + u, font=f, fill=A(GRN if q > 0.98 else OR, al), anchor="mm")
+    d.text((xa, cy), "%s%s" % (b["v0"], u), font=f, fill=A((242, 53, 27) if HARD else RED, al * (1 - (0.12 if HARD else 0.5) * q)), anchor="mm")
+    d.text((xb, cy), ("%.1f" % v if isinstance(b["v1"], float) else "%d" % round(v)) + u, font=f, fill=A(((32, 180, 90) if HARD else GRN) if q > 0.98 else (INK if HARD else OR), al), anchor="mm")
     ax = (xa + xb) / 2; d.line([(ax - 60, cy), (ax + 60, cy)], fill=A(OR, al), width=10); d.polygon([(ax + 70, cy), (ax + 34, cy - 30), (ax + 34, cy + 30)], fill=A(OR, al))
-    txt(d, ((x0 + x1) / 2, cy + sz * 0.78), b["label"], 34, A(GRAYC, al))
+    txt(d, ((x0 + x1) / 2, cy + sz * 0.78), b["label"], 34, A(INK if HARD else GRAYC, al), bold=HARD)
 
 
 DRAW["poll"] = draw_poll; DRAW["predict"] = draw_predict; DRAW["mystery"] = draw_mystery; DRAW["gain"] = draw_gain
@@ -1024,9 +1115,10 @@ def draw_note(d, box, b, t, k):
     al = E(t, b["t"])
     if al < 0.01: return
     x0, y0, x1, y1 = box; dy = (1 - al) * 26; AM = (255, 196, 80)
-    hard(d, (x0, y0, x1, y1), (36, 28, 14), AM, border=AM, a=al, r=26, off=9, bw=4, dy=dy)
-    cy = (y0 + y1) / 2 + dy; d.ellipse((x0 + 34, cy - 24, x0 + 82, cy + 24), fill=A(AM, al)); d.text((x0 + 58, cy), "!", font=F(MONO, 34), fill=A(INK, al), anchor="mm")
-    txt(d, ((x0 + x1) / 2 + 40, cy), b["text"], fit_size(b["text"], 44 if WIDE else 50, (x1 - x0) - 190), A(PT, al))
+    if HARD: hard(d, (x0, y0, x1, y1), OR, INK, border=INK, a=al, r=10, off=9, bw=4, dy=dy)
+    else: hard(d, (x0, y0, x1, y1), (36, 28, 14), AM, border=AM, a=al, r=26, off=9, bw=4, dy=dy)
+    cy = (y0 + y1) / 2 + dy; d.ellipse((x0 + 34, cy - 24, x0 + 82, cy + 24), fill=A(INK if HARD else AM, al)); d.text((x0 + 58, cy), "!", font=F(MONO, 34), fill=A(OR if HARD else INK, al), anchor="mm")
+    txt(d, ((x0 + x1) / 2 + 40, cy), b["text"], fit_size(b["text"], 44 if WIDE else 50, (x1 - x0) - 190), A(INK if HARD else PT, al), bold=HARD)
 
 
 DRAW["note"] = draw_note
@@ -1920,7 +2012,7 @@ EXTRA_H.update({
 # Block files, loaded in this order into this namespace (each registers its kinds in DRAW / ABS / EXTRA_H). BLOCK_SOURCE maps every kind to the file that registered it
 # (used by engine/blocks_info.py). blocks_paper.py used to be executed a second time right after this loop; it is pure definitions and no other file redefines its names or kinds,
 # so the second run changed nothing (checked 2026-11, docs/BLOCKS_REGISTRY.md) and was removed.
-BLOCK_FILES = ('blocks_flow.py', 'blocks_paper.py', 'blocks_hud.py', 'blocks_sysdiagram.py', 'blocks_path.py', 'blocks_timeline.py')
+BLOCK_FILES = ('blocks_flow.py', 'blocks_paper.py', 'blocks_hud.py', 'blocks_sysdiagram.py', 'blocks_path.py', 'blocks_timeline.py', 'blocks_shapes.py')
 BLOCK_SOURCE = {_k: 'anim.py' for _k in DRAW}; BLOCK_SOURCE.update({'abs:' + _k: 'anim.py' for _k in ABS})
 for _blk_file in BLOCK_FILES:   # (not named _bf: blocks_paper.py defines a function _bf)
     _before = (set(DRAW), set(ABS))
@@ -1940,6 +2032,35 @@ def _dark_terminal(fn):
 if _T.get("light") and TERM_DARK:
     for _k in _TERM_KINDS:
         if _k in DRAW: DRAW[_k] = _dark_terminal(DRAW[_k])
+
+
+class _HD:
+    """paper_yellow draw proxy: yellow/orange outlines and lines of the pastel-era blocks become ink (the neo-brutalist border)"""
+    def __init__(self, d): self._d = d
+    def __getattr__(self, n): return getattr(self._d, n)
+    @staticmethod
+    def _m(c):
+        if isinstance(c, tuple) and len(c) >= 3 and c[0] >= 200 and c[1] >= 170 and c[2] <= 90: return INK + tuple(c[3:])
+        if isinstance(c, tuple) and len(c) >= 3 and max(c[:3]) - min(c[:3]) > 60 and _hard_c(c[:3]) == OR: return INK + tuple(c[3:])
+        return c
+    def rounded_rectangle(self, xy, *a, **k):
+        if "outline" in k: k["outline"] = self._m(k["outline"])
+        return self._d.rounded_rectangle(xy, *a, **k)
+    def ellipse(self, xy, *a, **k):
+        if "outline" in k: k["outline"] = self._m(k["outline"])
+        return self._d.ellipse(xy, *a, **k)
+    def rectangle(self, xy, *a, **k):
+        if "outline" in k: k["outline"] = self._m(k["outline"])
+        return self._d.rectangle(xy, *a, **k)
+    def line(self, xy, *a, **k):
+        if "fill" in k: k["fill"] = self._m(k["fill"])
+        return self._d.line(xy, *a, **k)
+def _hard_draw(fn):
+    def w(d, *a, **k): return fn(_HD(d), *a, **k)
+    w.__name__ = getattr(fn, "__name__", "w"); return w
+if HARD:
+    for _k in list(DRAW):
+        if _k not in ("chain", "deviceflow"): DRAW[_k] = _hard_draw(DRAW[_k])
 
 
 _ZOOM_FILTER = Image.BICUBIC if os.environ.get("CTRLH_ZOOM_FILTER", "bilinear").lower() == "bicubic" else Image.BILINEAR   # bilinear is 2.6x faster; bicubic = the pre-3.0.2 look

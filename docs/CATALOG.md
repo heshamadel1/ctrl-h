@@ -28,6 +28,16 @@ Picture: `cards-dark.png / cards-paper.png`
 | A10 | `terminal_window` | commands, results |
 | A11 | `step_arrows` | ordered steps |
 | A12 | `icon_box` | right/wrong lists |
+| A13 | `sticker_tilted` | one fact that must stand out (yellow, slightly tilted) |
+| A14 | `ticket_notch` | numbered steps (notches + stub number) |
+| A15 | `folder_tab` | file names / code topics (yellow tab with `tag`) |
+| A16 | `stack_sheets` | layers, groups (`hot: true` = yellow top sheet) |
+| A17 | `corner_badge` | ordered lists (black number badge) |
+| A18 | `status_stripe` | errors / success (red / green side stripe from `ok`) |
+| A19 | `browser_window` | UI, pages (title bar with three dots) |
+| A20 | `speech_bubble` | quotes, what someone says |
+| A21 | `marker_line` | key sentences (no box, yellow highlighter) |
+| A22 | `folded_note` | notes, tips (folded corner) |
 
 ## B. Infographic cards
 Picture: `blocks-sheet-1.png`
@@ -200,6 +210,24 @@ Full parameters of every block: `skills/ctrlh-video-style/REFERENCE.md`.
 
 ## O. Captions (v2.1.0, optional)
 `engine/captions.py`: Arabic text in a rounded box, `[[key words]]` and every English word highlighted in orange. See [PIPELINE.md](PIPELINE.md#8-captions-optional).
+
+## R. Neo-brutalist blocks (3.1; look: ink border + hard shadow, red = error, green = success, yellow = focus; best with `paper_yellow`)
+| id | kind | what it shows | scene keys |
+|---|---|---|---|
+| R01 | `keycaps` | keyboard keys that sink one by one (`Ctrl + H`) | `keys`, `press` (times), `label`, `label_t` |
+| R02 | `checklist` | boxes that tick (green) or cross (red) | `items:[{t, text, ok}]` |
+| R03 | `scorecard` | big before -> after numbers | `cards:[{t, from, to, label, hot}]` |
+| R04 | `tree` | folder tree on an ink panel, yellow marker on one line | `lines:[{t, text, depth, hl}]` |
+| R05 | `sequence` | Client / Server / DB lifelines + arrows | `actors`, `msgs:[{t, from, to, text, back, err, ok}]` |
+| R06 | `flipcard` | card that turns: MYTH (red tag) -> FACT (green tag, yellow) | `front`, `back` (`tag`, `text`, `sub`), `flip_t` |
+| R07 | `cheatsheet` | key / value table (HTTP codes) | `rows:[{t, key, text, color}]` (colour by first digit if omitted) |
+| R08 | `progress` | labelled bars that fill | `bars:[{t, label, to, t1, color}]` |
+| R09 | `glossary` | a term with a yellow marker, its meaning, an optional code example | `term`, `text`, `example`, `ex_t` |
+| R10 | `proscons` | two columns, green ticks / red crosses (re-skin of compare) | `pros:[(t, text)]`, `cons`, `pros_title`, `cons_title` |
+| R11 | `tweet` | a post card with avatar, name, handle, likes (re-skin of quote) | `name`, `handle`, `text`, `likes`, `reposts`, `verified`, `t_like` |
+| R12 | `roadmap` | horizontal nodes done / now / todo (re-skin of timeline; first node on the right) | `nodes:[{t, label, sub, state}]` |
+| R13 | `faq` | questions that open to a yellow answer (re-skin of poll) | `items:[{t, q, a, a_t}]` |
+Examples: `examples/docs_gallery_features.py` (one entry per kind). Sounds: every item gets a pop/click (or a meaning sound), keycaps click on each key, flipcard whooshes on the flip.
 
 ## P. Legacy card names
 The old short names still work everywhere: classic = plain_dark, proposed = tag_header, glass = glass_blur, numbers = numbered_list, outline = outline_thin, solid = solid_orange, neon = neon_glow, paper = paper_note, soft = soft_rounded, terminal = terminal_window, steps = step_arrows, iconbox = icon_box. Use the new names in new files; the source of truth is `engine/card_names.py`.

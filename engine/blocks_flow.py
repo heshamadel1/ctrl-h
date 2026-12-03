@@ -210,6 +210,7 @@ def draw_split(d, box, b, t, k):
 def draw_chain(d, box, b, t, k):
     """Chain of responsibility: {t, start:"-> Login Request", payload:"{ email, password }", link:"Next",
     steps:[{t, name, sub, icon, color:"#RRGGBB", err:(t_err,'400 Bad Request')}]}"""
+    if HARD: return _chain_hard(d, box, b, t, k)
     x0, y0, x1, y1 = box; S = b["steps"]; n = len(S); sh = 64 if b.get("start") else 0
     lg = 62; ch = min(128, (y1 - y0 - sh - 26 - lg * (n - 1)) / n)
     ew = 330; cw = min(700 if WIDE else 720, (x1 - x0) - ew - 30 if not WIDE else (x1 - x0) * .58)
@@ -328,6 +329,7 @@ def draw_pipeline(d, box, b, t, k):
 def draw_deviceflow(d, box, b, t, k):
     """Phone + API + checklist: {t, phone:{title, fields:[(icon,text)], button, press_t}, api:{name,sub,color,t},
     steps:[{t, tag, label, icon, color:"#hex"}]}  an elbow line leaves the API and feeds each step; a check badge pops when the step passes"""
+    if HARD: return _deviceflow_hard(d, box, b, t, k)
     x0, y0, x1, y1 = box; P = b["phone"]; S = b["steps"]; n = len(S); a0 = E(t, b["t"], .3)
     if WIDE: px0, px1, py0, py1 = x0 + 10, x0 + 380, y0, y1
     else: pw_ = 440; px0, px1 = (x0 + x1) / 2 - pw_ / 2, (x0 + x1) / 2 + pw_ / 2; py0, py1 = y0, y0 + 520
@@ -361,6 +363,104 @@ def draw_deviceflow(d, box, b, t, k):
         txt(d, (sx1 - 36 - isz, ya + sh_ / 2), s["label"], _fit(s["label"], 32, sx1 - sx0 - isz - 260, 20), A(PAPER, al), anchor="rm")
         qb = ss(prog(t, s["t"] + .3, s["t"] + .7))
         if qb > 0: _okbadge(d, sx0 + 14, ya + 4, 20 * qb, al)
+
+
+# ------------------------------------------------------------------ paper_yellow (HARD) versions of chain / deviceflow
+_HR = (242, 53, 27); _HG = (32, 180, 90)
+
+
+def _hbox(d, box, r, fill, al, sh=9, bw=4):
+    """neo-brutalist box: solid black offset shadow, cream/yellow fill, thick ink border"""
+    x0, y0, x1, y1 = box
+    d.rounded_rectangle((x0 + sh, y0 + sh, x1 + sh, y1 + sh), r, fill=A(INK, al)); d.rounded_rectangle((x0, y0, x1, y1), r, fill=A(fill, al), outline=A(INK, al), width=bw)
+
+
+def _hkind(col):
+    """scene colour -> 'red' | 'green' | 'ink' (the paper_yellow look only uses ink, red for errors and green for success)"""
+    r, g, b_ = col
+    if r > 190 and g < 140 and b_ < 140: return "red"
+    if g > r + 30 and g > b_ + 30: return "green"
+    return "ink"
+
+
+def _hpill(d, cx, cy, text, size, fill, al, h=None, padx=26, anchor="m", icon=None):
+    w = _tw(text, size) + padx * 2 + (44 if icon else 0); h = h or size + 26
+    x0 = cx - w / 2 if anchor == "m" else cx
+    _hbox(d, (x0, cy - h / 2, x0 + w, cy + h / 2), int(h / 2), fill, al, sh=7, bw=4)
+    if icon: _ico(d, icon, x0 + padx + 6, cy, 11, INK, al, 4)
+    txt(d, (x0 + (w + (44 if icon else 0)) / 2 if not icon else x0 + padx + 44 + _tw(text, size) / 2, cy), text, size, A(INK, al), bold=True); return x0, x0 + w
+
+
+def _chain_hard(d, box, b, t, k):
+    x0, y0, x1, y1 = box; S = b["steps"]; n = len(S); sh = 72 if b.get("start") else 0
+    lg = 62; ch = min(128, (y1 - y0 - sh - 26 - lg * (n - 1)) / n)
+    ew = 330; cw = min(700 if WIDE else 720, (x1 - x0) - ew - 30 if not WIDE else (x1 - x0) * .58)
+    cx0 = x0 + max(10, ((x1 - x0) - cw - ew) / 2); cxm = cx0 + cw / 2
+    a0 = E(t, b["t"], .3)
+    if b.get("start") and a0 > .01:
+        _hpill(d, cxm, y0 + 34 - (1 - a0) * 16, b["start"], 30, OR, a0, h=60)
+        if b.get("payload"):
+            w_ = _tw(b["payload"], 24) + 30; px_ = min(cx0 + cw + 50, x1 - w_ - 4); _dash(d, (px_, y0 + 12), (px_ + w_, y0 + 12), INK, a0, 3, 9, 6); _dash(d, (px_, y0 + 52), (px_ + w_, y0 + 52), INK, a0, 3, 9, 6)
+            d.line([(px_, y0 + 12), (px_, y0 + 52)], fill=A(INK, a0), width=3); d.line([(px_ + w_, y0 + 12), (px_ + w_, y0 + 52)], fill=A(INK, a0), width=3); txt(d, (px_ + w_ / 2, y0 + 32), b["payload"], 24, A(INK, a0), bold=True)
+    ys = [y0 + sh + 26 + i * (ch + lg) for i in range(n)]
+    for i, st in enumerate(S):
+        al = E(t, st["t"], .3)
+        if al < .01: continue
+        kind = _hkind(_hex_rgb_raw(st.get("color", "#4C8DFF"))); ya = ys[i] + (1 - al) * 22
+        if i == 0 and b.get("start"):
+            d.line([(cxm, y0 + 64), (cxm, ya)], fill=A(INK, al), width=7); d.ellipse((cxm - 13, ya - 13, cxm + 13, ya + 13), fill=A(INK, al))
+        if i > 0:
+            yl = ys[i - 1] + ch; q = ss(prog(t, st["t"] - .1, st["t"] + .3)); d.line([(cxm, yl), (cxm, yl + (ya - yl) * q)], fill=A(INK, al), width=7)
+            if q > .5: _ico(d, "link", cxm, (yl + ya) / 2, 15, INK, al * q, 5); txt(d, (cxm + 54, (yl + ya) / 2), b.get("link", "Next"), 22, A(INK, al * q), anchor="lm", bold=True)
+        _hbox(d, (cx0, ya, cx0 + cw, ya + ch), 8, CARDC, al)
+        isz = min(76, ch - 30); d.line([(cx0 + 22 + isz + 10, ya + 6), (cx0 + 22 + isz + 10, ya + ch - 6)], fill=A(INK, al), width=3)
+        _ico(d, st.get("icon", "gear"), cx0 + 22 + isz / 2, ya + ch / 2, isz * .32, INK, al, 5)
+        tx = cx0 + 22 + isz + 32
+        txt(d, (tx, ya + ch / 2 - (16 if st.get("sub") else -2)), st["name"], _fit(st["name"], 32, cx0 + cw - tx - 16, 18), A(INK, al), anchor="lm", bold=True)
+        if st.get("sub"): txt(d, (tx, ya + ch / 2 + 24), st["sub"], _fit(st["sub"], 24, cx0 + cw - tx - 16, 15), A(INK, al), anchor="lm")
+        if kind == "green": d.rectangle((cx0 + 3, ya + ch - 12, cx0 + cw - 3, ya + ch - 3), fill=A(_HG, al))
+        if st.get("err"):
+            te, lab = st["err"]; q = ss(prog(t, te, te + .5))
+            if q > 0:
+                ex = cx0 + cw + 24; ey = ya + ch / 2; fs_ = _fit(lab, 26, max(60, x1 - 4 - (ex + 44) - 86), 16); pw = _tw(lab, fs_) + 86; px = min(cx0 + cw + 90, x1 - 4 - pw - 8)
+                _dash(d, (ex, ey), (px - 4, ey), INK, al, 6, frac=q)
+                if q > .8:
+                    _arrow(d, (px - 4, ey), 0, INK, al, 20); _hbox(d, (px, ey - 27, px + pw, ey + 27), 27, _HR, al, sh=7)
+                    d.ellipse((px + 14, ey - 15, px + 44, ey + 15), fill=A(INK, al)); _ico(d, "x", px + 29, ey, 8, _HR, al, 4); txt(d, (px + 58 + _tw(lab, fs_) / 2, ey), lab, fs_, A(INK, al), bold=True)
+
+
+def _deviceflow_hard(d, box, b, t, k):
+    x0, y0, x1, y1 = box; P = b["phone"]; S = b["steps"]; n = len(S); a0 = E(t, b["t"], .3)
+    if WIDE: px0, px1, py0, py1 = x0 + 10, x0 + 380, y0, y1
+    else: pw_ = 440; px0, px1 = (x0 + x1) / 2 - pw_ / 2, (x0 + x1) / 2 + pw_ / 2; py0, py1 = y0, y0 + 520
+    if a0 > .01:
+        dy = (1 - a0) * 26; _hbox(d, (px0, py0 + dy, px1, py1 + dy), 36, CARDC, a0)
+        cx = (px0 + px1) / 2; txt(d, (cx, py0 + 96 + dy), P.get("title", ""), 38, A(INK, a0), bold=True); fy = py0 + 170 + dy
+        for ic, tx in P.get("fields", []):
+            d.rounded_rectangle((px0 + 30, fy - 34, px1 - 30, fy + 34), 8, outline=A(INK, a0), fill=A((253, 252, 247), a0), width=3); _ico(d, ic, px0 + 66, fy, 15, INK, a0, 3); txt(d, (px0 + 100, fy), tx, 24, A(INK, a0), anchor="lm"); fy += 96
+        press = P.get("press_t"); pz = 1 + (.06 * math.sin(math.pi * prog(t, press, press + .4)) if press else 0); by_ = py1 - 90 + dy
+        _hbox(d, (cx - 120 * pz, by_ - 40 * pz, cx + 120 * pz, by_ + 40 * pz), 40, OR, a0, sh=7); txt(d, (cx, by_), P.get("button", "Login"), 34, A(INK, a0), bold=True)
+    A_ = b["api"]; aa = E(t, A_.get("t", b["t"] + .3), .3)
+    if WIDE: ax0, ax1, ay0, ay1 = x1 - 520, x1 - 20, y0 + 6, y0 + 126; sx0, sx1 = px1 + 70, x1 - 150; sy0 = y0 + 190; lx = x1 - 76
+    else: ax0, ax1, ay0, ay1 = x1 - 480, x1 - 20, py1 + 24, py1 + 144; sx0, sx1 = x0 + 10, x1 - 120; sy0 = ay1 + 60; lx = x1 - 60
+    if aa > .01:
+        _hbox(d, (ax0, ay0, ax1, ay1), 14, CARDC, aa); _ico(d, "db", ax0 + 60, ay0 + 62, 26, INK, aa, 5)
+        txt(d, (ax0 + 122, ay0 + 48), A_["name"], 36, A(INK, aa), anchor="lm", bold=True); txt(d, (ax0 + 122, ay0 + 90), A_.get("sub", ""), 24, A(INK, aa), anchor="lm")
+    gap = 14; sh_ = min(112, (y1 - sy0 - gap * (n - 1)) / n); ys = [sy0 + i * (sh_ + gap) for i in range(n)]
+    if n and aa > .01:
+        q = ss(prog(t, S[0]["t"] - .6, S[-1]["t"])); yend = ys[-1] + sh_ / 2; yst = ay1
+        d.line([(lx, yst), (lx, yst + (yend - yst) * q)], fill=A(INK, aa), width=7)
+    for i, st in enumerate(S):
+        al = E(t, st["t"], .3)
+        if al < .01: continue
+        ya = ys[i] + (1 - al) * 18; yc = ya + sh_ / 2
+        d.line([(lx, yc), (sx1 + 6, yc)], fill=A(INK, al), width=7)
+        _hbox(d, (sx0, ya, sx1, ya + sh_), 10, CARDC, al, sh=8)
+        txt(d, (sx0 + 26, yc), st["tag"], 30, A(INK, al), anchor="lm", bold=True)
+        isz = min(64, sh_ - 28); _ico(d, st.get("icon", "check"), sx1 - 18 - isz / 2, yc, isz * .34, INK, al, 4)
+        txt(d, (sx1 - 36 - isz, yc), st["label"], _fit(st["label"], 32, sx1 - sx0 - isz - 300, 20), A(INK, al), anchor="rm", bold=True)
+        qb = ss(prog(t, st["t"] + .3, st["t"] + .7))
+        if qb > 0: _okbadge(d, sx0 + 14, ya + 4, 20 * qb, al, _HG)
 
 
 # ------------------------------------------------------------------ codeann

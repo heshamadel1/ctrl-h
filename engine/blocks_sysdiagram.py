@@ -22,6 +22,7 @@
 # Sounds: make_audio_lib.py places them automatically (stage whoosh, ticks, success/error, envelope whoosh, sticker pop).
 _SDT = {"orange": OR, "red": (255, 96, 96), "green": (140, 215, 60), "teal": (40, 205, 185), "blue": (70, 150, 255), "purple": (160, 120, 255), "pink": (255, 95, 155), "gray": (150, 156, 168)}
 def _sdc(name):
+    if HARD: return (242, 53, 27) if name in ("red", "pink") else (32, 180, 90) if name in ("green", "teal") else OR
     c = _SDT.get(name, OR if name == "orange" else (150, 156, 168))
     return tuple(int(v * 0.74) for v in c) if LIGHT else c
 _fk = 1.0 if WIDE else 1.2

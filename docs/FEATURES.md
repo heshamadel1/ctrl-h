@@ -32,6 +32,16 @@ One name per card. The old short names still work as aliases. Pictures: `cards-d
 | C10 | `terminal_window` | `terminal` | terminal window with a title bar |
 | C11 | `step_arrows` | `steps` | numbered steps joined by arrows |
 | C12 | `icon_box` | `iconbox` | icon square next to the text |
+| C13 | `sticker_tilted` | `sticker` | yellow sticker, slightly tilted, hard shadow |
+| C14 | `ticket_notch` | `ticket` | ticket with side notches and a numbered stub |
+| C15 | `folder_tab` | `tab` | card with a yellow tab on top (the tag, or the number) |
+| C16 | `stack_sheets` | `stack` | card with two sheets behind it (hot:true = yellow) |
+| C17 | `corner_badge` | `corner` | card with a black number badge on the corner |
+| C18 | `status_stripe` | `stripe` | card with a red / green / ink stripe on the side |
+| C19 | `browser_window` | `browser` | card with a browser title bar and three dots |
+| C20 | `speech_bubble` | `bubble` | speech bubble with a tail |
+| C21 | `marker_line` | `marker` | no box: the text sits on a yellow highlighter stripe |
+| C22 | `folded_note` | `folded` | note with a folded corner |
 
 ![dark](images/cards-dark.png)
 ![paper](images/cards-paper.png)

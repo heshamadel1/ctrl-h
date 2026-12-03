@@ -9,7 +9,7 @@ Every config key is turned into an environment variable by `engine/ctrlh_config.
 ## Config keys
 | key | env | type | default | meaning |
 |---|---|---|---|---|
-| `theme` | `CTRLH_THEME` | string | `orange` | `orange`, `paper_orange`, `soft_cream` (unknown value falls back to `orange`) |
+| `theme` | `CTRLH_THEME` | string | `orange` | `orange`, `paper_orange`, `paper_yellow`, `soft_cream` (unknown value falls back to `orange`) |
 | `accent` | `CTRLH_ACCENT` | `#RRGGBB` | theme accent `#FF8A11` | accent colour |
 | `card_color` | `CTRLH_CARD_COLOR` | `#RRGGBB` | theme card | card fill |
 | `bg_color` | `CTRLH_BG_COLOR` | `#RRGGBB` | theme base | background base colour |
@@ -41,6 +41,7 @@ Other environment variables: `FMT` (`wide`/`reel`), `CTRLH_T0`/`CTRLH_T1` (rende
 |---|---|---|
 | `orange` | dark charcoal, orange accent, hard white shadow | `hud_live` (animated) |
 | `paper_orange` | cream paper, thick black borders, hard shadows, yellow highlighter | `paper` |
+| `paper_yellow` | same paper as `paper_orange`, yellow `#FFE000` accent, black ink | `paper` |
 | `soft_cream` | cream, white rounded cards, light shadow, orange glow, dark H logo, merged bottom-right chapter pill, soft Subscribe/Follow and end card | `cream` |
 A theme's signature background replaces the default `hud_live` unless `bg_style_locked` is `true`. **Theme and background are separate choices**: the theme sets colours and card look, the background is picked with `bg_style` (any of the list below works with any theme).
 

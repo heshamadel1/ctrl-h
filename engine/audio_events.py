@@ -62,11 +62,12 @@ def meaning_of(*texts):
         if _re.search(pat, t): return (name, cat, g)
     return None
 def _item_texts(b, it):
-    if isinstance(it, dict): return [it.get(k) for k in ("text", "title", "label", "name", "head", "sub", "say")]
+    if isinstance(it, dict): return [it.get(k) for k in ("text", "title", "label", "name", "head", "sub", "say", "q")]
     if isinstance(it, (tuple, list)): return [x for x in it if isinstance(x, str)]
     return []
 
-_ITEM_BLOCKS = ("card", "recap", "icards", "steplist", "fixcards", "versus", "chain", "matrix")
+_ITEM_BLOCKS = ("card", "recap", "icards", "steplist", "fixcards", "versus", "chain", "matrix",
+                "checklist", "faq", "cheatsheet", "tree", "roadmap", "progress", "scorecard", "sequence", "proscons", "glossary", "tweet")   # the last eleven: the 3.1 neo-brutalist blocks
 _SD = {"sd_stage": "transition", "sd_tick": "click", "sd_ok": "success", "sd_err": "error", "sd_env": "whoosh", "sd_sticker": "pop", "sd_done": "success"}
 
 def flat(bl):
@@ -109,7 +110,7 @@ def collect(SC, events_cfg=None, off_env=""):
             E = lambda ev: emit(ev, s_sfx, bs)
             if kd in _ITEM_BLOCKS:
                 ts = [(b["t"], [b.get("text"), b.get("title")])] if kd == "card" and "t" in b else []
-                for key in ("items", "cols", "steps", "rows"):
+                for key in ("items", "cols", "steps", "rows", "bars", "cards", "lines", "msgs", "nodes", "pros", "cons"):
                     for it in (b.get(key) if isinstance(b.get(key), (list, tuple)) else []):
                         ti = it.get("t") if isinstance(it, dict) else (it[0] if isinstance(it, (tuple, list)) and it and isinstance(it[0], (int, float)) else None)
                         if ti is not None: ts.append((ti, _item_texts(b, it)))
@@ -125,6 +126,10 @@ def collect(SC, events_cfg=None, off_env=""):
                 if b.get("ok") is True: E(_ev(t0 + .2, "ok", "success", .8, src))
                 if b.get("ok") is False: E(_ev(t0 + .05, "error", "error", .7, src))
                 if b.get("key"): E(_ev(t0 - .02, "key_hit", "impact", .6, src))
+            elif kd == "keycaps":
+                for ti in (b.get("press") or [t0 + .6 + .35 * i for i in range(len(b.get("keys", [])))]): E(_ev(ti, "item", "click", .9, src))
+            elif kd == "flipcard":
+                E(_ev(t0, "item", "pop", .8, src)); E(_ev(b.get("flip_t", t0 + 1) - .05, "item", "whoosh", .8, src))
             elif kd == "sysdiagram":
                 ev = []
                 for (tt, *_r) in b.get("stages", [])[1:]: ev.append((tt - .05, "sd_stage", 1.0))
