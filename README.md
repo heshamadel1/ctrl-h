@@ -34,6 +34,7 @@ Read [docs/WORKFLOWS.md](docs/WORKFLOWS.md) for the exact steps and the list of 
 4. Claude builds the video and sends it back. Ask for changes in plain words ("shorter cards", "make the reel version", "different transition").
 
 ## What you get
+```bash
 
 |                                     |                                                                                                                                                                                                                                                                                                                                        |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -50,8 +51,8 @@ Read [docs/WORKFLOWS.md](docs/WORKFLOWS.md) for the exact steps and the list of 
 | **New in v3.0.3**                   | Terminal panels (code, diff, versus code, http ...) are black in every theme by default; config key `terminal` (`dark` / `light`); the light option is readable now; diff rows are no longer see-through on light backgrounds.                                                                                                         |
 | **New in v3.0.2**                   | `paper_orange` is the default theme, sound by meaning (error/success/glitch/riser from the card text), text auto-fit, `make_video.py` (voice + script to a draft scene file), about 25% faster render (bilinear zoom, x264 veryfast), golden cases for beam and tracks.                                                                |
 | **New in v3.0.1**                   | SFX at 42% of the voice with no ducking, error sounds on wrong cards, beam nodes that light up, living paper background, `align.py` fix, promise pill readable on light themes, storyboard accepts `promise`/button overlays, scene names with `.py`, `build.py --audio-only`, `valign`, `align.py --asr`. Earlier, **New in v3.0.0**: | scene transitions and camera moves, persistent entities, animated paths (`beam`), timeline block (`tracks`), audio events and loudness targets, render cache, storyboard JSON, two-format layout check ([RELEASE_NOTES.md](RELEASE_NOTES.md)) |
-| **Skills**                          | `ctrlh-video-style` (asks before every video) and `ctrlh-thumbnail-style`                                                                                                                                                                                                                                                              |
-
+| **Skills**                          | `ctrlh-video-style` (asks before every video) and `ctrlh-thumbnail-style`                                                                                                                                                                   |
+```
 ## Quick start for developers (Advanced, optional)
 
 Only if you want to run the Kit yourself. A regular Claude user does not need this section.
